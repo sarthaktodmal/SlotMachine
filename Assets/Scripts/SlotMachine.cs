@@ -1,11 +1,16 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// handle the slot machine spin cycle, RNG target selection, economy, payouts, and HUD updates.
+/// <summary>
+/// Handles the slot machine spin cycle, RNG target selection, economy, payouts, and HUD updates.
+/// </summary>
 public class SlotMachine : MonoBehaviour
 {
+    private const string GameOverMessage = "GAME OVER\nPRESS R TO RESTART";
+
     [Header("Reels")]
     [SerializeField] private ReelController[] reels;
     [SerializeField] private float[] stopDurations = { 1.0f, 1.5f, 2.0f };
@@ -22,39 +27,86 @@ public class SlotMachine : MonoBehaviour
     [SerializeField] private int betStep = 10;
 
     [Tooltip("Payout multiplier matching the exact index order of each reel's symbols array.")]
-    [SerializeField] private int[] multipliers = { 2, 3, 5, 10 };
+    [SerializeField] private int[] multipliers = { 2, 4, 6, 10 };
 
     [Header("HUD")]
     [SerializeField] private TMP_Text creditsText;
     [SerializeField] private TMP_Text betText;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private Button spinButton;
+    [SerializeField] private Button betMinusButton;
+    [SerializeField] private Button betPlusButton;
 
     public bool IsSpinning => remainingReels > 0;
+    private bool IsGameOver => credits < minBet;
 
+    private int startingCredits;
     private int[] results;
     private int remainingReels;
+
+    private void Awake()
+    {
+        startingCredits = credits;
+    }
+
+    private void OnEnable()
+    {
+        if (spinButton != null)
+            spinButton.onClick.AddListener(Spin);
+
+        if (betMinusButton != null)
+            betMinusButton.onClick.AddListener(DecreaseBet);
+
+        if (betPlusButton != null)
+            betPlusButton.onClick.AddListener(IncreaseBet);
+    }
+
+    private void OnDisable()
+    {
+        if (spinButton != null)
+            spinButton.onClick.RemoveListener(Spin);
+
+        if (betMinusButton != null)
+            betMinusButton.onClick.RemoveListener(DecreaseBet);
+
+        if (betPlusButton != null)
+            betPlusButton.onClick.RemoveListener(IncreaseBet);
+    }
 
     private void Start()
     {
         bet = Mathf.Clamp(bet, minBet, maxBet);
-        RefreshUI("PRESS SPIN OR SPACE");
+        RefreshUI(IsGameOver ? GameOverMessage : "PRESS SPIN OR SPACE");
     }
 
     private void Update()
     {
+        if (IsGameOver && Keyboard.current?.rKey.wasPressedThisFrame == true)
+        {
+            RestartGame();
+            return;
+        }
+
         if (Keyboard.current?.spaceKey.wasPressedThisFrame == true)
             Spin();
     }
 
     public void Spin()
     {
+        ClearSelection();
+
         if (IsSpinning || !AreReelsValid())
             return;
 
+        if (IsGameOver)
+        {
+            RefreshUI(GameOverMessage);
+            return;
+        }
+
         if (credits < bet)
         {
-            RefreshUI("INSUFFICIENT CREDITS");
+            RefreshUI("INSUFFICIENT CREDITS - LOWER BET");
             Debug.LogWarning($"Insufficient credits ({credits}) for bet ({bet}).");
             return;
         }
@@ -82,7 +134,9 @@ public class SlotMachine : MonoBehaviour
 
     public void IncreaseBet()
     {
-        if (IsSpinning)
+        ClearSelection();
+
+        if (IsSpinning || IsGameOver)
             return;
 
         bet = Mathf.Clamp(bet + betStep, minBet, maxBet);
@@ -91,11 +145,20 @@ public class SlotMachine : MonoBehaviour
 
     public void DecreaseBet()
     {
-        if (IsSpinning)
+        ClearSelection();
+
+        if (IsSpinning || IsGameOver)
             return;
 
         bet = Mathf.Clamp(bet - betStep, minBet, maxBet);
         RefreshUI();
+    }
+
+    private void RestartGame()
+    {
+        credits = startingCredits;
+        bet = Mathf.Clamp(minBet, minBet, maxBet);
+        RefreshUI("PRESS SPIN OR SPACE");
     }
 
     private void OnReelStopped()
@@ -114,8 +177,9 @@ public class SlotMachine : MonoBehaviour
         {
             if (results[i] != first)
             {
-                RefreshUI("NO WIN - TRY AGAIN");
-                Debug.Log($"NO WIN | Credits: {credits}");
+                string message = IsGameOver ? GameOverMessage : "BETTER LUCK NEXT TIME";
+                RefreshUI(message);
+                Debug.Log($"{message.Replace('\n', ' ')} | Credits: {credits}");
                 return;
             }
         }
@@ -124,8 +188,8 @@ public class SlotMachine : MonoBehaviour
         int payout = bet * mult;
         credits += payout;
 
-        RefreshUI($"WIN +{payout}!");
-        Debug.Log($"WIN +{payout} (x{mult}) | Credits: {credits}");
+        RefreshUI($"WON +{payout}");
+        Debug.Log($"WON +{payout} (x{mult}) | Credits: {credits}");
     }
 
     private bool AreReelsValid()
@@ -154,12 +218,24 @@ public class SlotMachine : MonoBehaviour
             creditsText.text = $"CREDITS: {credits}";
 
         if (betText != null)
-            betText.text = $"BET: {bet}";
+            betText.text = bet.ToString();
 
         if (statusText != null && statusMessage != null)
             statusText.text = statusMessage;
 
         if (spinButton != null)
-            spinButton.interactable = !IsSpinning && credits >= bet;
+            spinButton.interactable = !IsSpinning && !IsGameOver && credits >= bet;
+
+        if (betMinusButton != null)
+            betMinusButton.interactable = !IsSpinning && !IsGameOver && bet > minBet;
+
+        if (betPlusButton != null)
+            betPlusButton.interactable = !IsSpinning && !IsGameOver && bet < maxBet;
+    }
+
+    private static void ClearSelection()
+    {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
     }
 }
