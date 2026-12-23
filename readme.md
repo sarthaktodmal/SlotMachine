@@ -19,13 +19,11 @@ A 3-reel slot machine built in Unity.
 
 ## Run the WebGL Build
 
-WebGL builds require HTTP (opening `index.html` via `file://` won't work in browsers):
-
 ```bash
 cd Build/WebGL
 python -m http.server 8000
 ```
-Open `http://localhost:8000`. *(Or right-click `Build/WebGL/index.html` in VS Code with Live Server.)*
+Open `http://localhost:8000`.
 
 To run from source, open the project in Unity, load `Assets/Scenes/Main.unity`, and press **Play**.
 
