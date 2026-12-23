@@ -12,10 +12,10 @@ A 3-reel slot machine built in Unity.
 
 | Symbol | Payout |
 | :--- | :--- |
-| Cherry | x2 |
-| Bell | x4 |
-| BAR | x6 |
-| 7 | x10 |
+| 7 | x2 |
+| Cherry | x4 |
+| Bell | x6 |
+| BAR | x10 |
 
 ## Run the WebGL Build
 
