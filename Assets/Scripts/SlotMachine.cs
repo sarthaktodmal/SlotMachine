@@ -106,7 +106,7 @@ public class SlotMachine : MonoBehaviour
 
         if (credits < bet)
         {
-            RefreshUI("INSUFFICIENT CREDITS - LOWER BET");
+            RefreshUI("INSUFFICIENT CREDITS");
             Debug.LogWarning($"Insufficient credits ({credits}) for bet ({bet}).");
             return;
         }
