@@ -3,122 +3,107 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | SlotMachine</title>
-  </head>
-  <body style="text-align: center; padding: 0; border: 0; margin: 0;">
+    <title>SlotMachine</title>
     <style>
-    html, body {
+      html, body {
         margin: 0;
         padding: 0;
         width: 100%;
         height: 100%;
         overflow: hidden;
         background: linear-gradient(180deg, #342272 0%, #1d1344 65%, #110a26 100%);
-    }
-    
-    #unity-container,
-    #unity-container.unity-desktop {
-        position: fixed !important;
-        inset: 0 !important;
-        transform: none !important;
-        width: 100vw !important;
-        height: 100vh !important;
-        background: transparent !important;
-    }
-    
-    #unity-canvas {
-        position: fixed !important;
-        left: 50% !important;
-        top: 50% !important;
-        transform: translate(-50%, -50%) !important;
-        width: min(100vw, 177.78vh) !important;
-        height: min(100vh, 56.25vw) !important;
+        font-family: "Segoe UI", Arial, sans-serif;
+      }
+
+      #unity-canvas {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(100vw, 177.78vh);
+        height: min(100vh, 56.25vw);
         display: block;
-        z-index: 1;
-    }
-    
-    /* No !important on display so Unity's JS can hide it once loaded */
-    #unity-loading-bar {
+        background: transparent;
+      }
+
+      #loader {
         position: fixed;
         inset: 0;
-        left: 0 !important;
-        top: 0 !important;
-        transform: none !important;
-        z-index: 100;
-        display: block;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
         background: linear-gradient(180deg, #342272 0%, #1d1344 65%, #110a26 100%);
-    }
-    
-    #unity-logo {
-        display: none;
-    }
-    
-    #unity-loading-bar::before {
-        content: "LOADING...";
-        position: absolute;
-        left: 50%;
-        top: calc(50% - 34px);
-        transform: translateX(-50%);
-        font-family: "Segoe UI", Arial, sans-serif;
+        transition: opacity 0.3s ease;
+      }
+
+      #loader.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #loader-title {
+        font-size: 32px;
         font-weight: 800;
-        font-size: 28px;
         letter-spacing: 3px;
         color: #ffe04d;
         text-shadow: 0 3px 0 #0d0a22;
-    }
-    
-    #unity-progress-bar-empty {
-        position: absolute !important;
-        left: 50% !important;
-        top: calc(50% + 12px) !important;
-        transform: translateX(-50%) !important;
-        width: min(320px, 70vw) !important;
-        height: 22px !important;
-        margin: 0 !important;
-        padding: 3px !important;
-        background: #140f36 !important;
-        border: 2px solid #9194da !important;
-        border-radius: 12px !important;
-        box-sizing: border-box !important;
-    }
-    
-    #unity-progress-bar-full {
+      }
+
+      #progress-track {
+        width: min(340px, 75vw);
+        height: 24px;
+        padding: 3px;
+        box-sizing: border-box;
+        background: #140f36;
+        border: 2px solid #9194da;
+        border-radius: 12px;
+      }
+
+      #progress-fill {
         width: 0%;
-        height: 100% !important;
-        margin: 0 !important;
-        background: linear-gradient(90deg, #ffb800, #ffe84d) !important;
-        border-radius: 8px !important;
+        height: 100%;
+        background: linear-gradient(90deg, #ffb800, #ffe84d);
+        border-radius: 8px;
         transition: width 0.12s linear;
-    }
-    
-    #unity-footer {
-        position: fixed !important;
-        right: 12px !important;
-        bottom: 8px !important;
-        z-index: 50;
-        opacity: 0.7;
-    }
+      }
+
+      #progress-text {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        color: #e4e6ff;
+      }
     </style>
-    <canvas id="unity-canvas" width="1280" height="720" tabindex="-1" style="width: 1280px; height: 720px; background: #231F20"></canvas>
+  </head>
+  <body>
+    <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+
+    <div id="loader">
+      <div id="loader-title">LOADING...</div>
+      <div id="progress-track">
+        <div id="progress-fill"></div>
+      </div>
+      <div id="progress-text">0%</div>
+    </div>
+
     <script src="Build/WebGL.loader.js"></script>
     <script>
       if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
         var meta = document.createElement('meta');
         meta.name = 'viewport';
         meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
         document.getElementsByTagName('head')[0].appendChild(meta);
-
-        var canvas = document.querySelector("#unity-canvas");
-        canvas.style.width = "100%";
-        canvas.style.height = "100%";
-        canvas.style.position = "fixed";
-
-        document.body.style.textAlign = "left";
-
       }
 
-      createUnityInstance(document.querySelector("#unity-canvas"), {
+      var canvas = document.querySelector("#unity-canvas");
+      var loader = document.querySelector("#loader");
+      var progressFill = document.querySelector("#progress-fill");
+      var progressText = document.querySelector("#progress-text");
+
+      createUnityInstance(canvas, {
         arguments: [],
         dataUrl: "Build/WebGL.data",
         frameworkUrl: "Build/WebGL.framework.js",
@@ -127,11 +112,21 @@
         companyName: "DefaultCompany",
         productName: "SlotMachine",
         productVersion: "0.1.0",
-        // matchWebGLToCanvasSize: false, // Uncomment this to separately control WebGL canvas render size and DOM element size.
-        // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
-      }).then((unityInstance) => {
-      }).catch((message) => {
-        alert(message);
+      }, function (progress) {
+        var pct = Math.min(100, Math.round(progress * 100));
+        progressFill.style.width = pct + "%";
+        progressText.textContent = progress >= 0.9 ? "STARTING..." : pct + "%";
+      }).then(function () {
+        progressFill.style.width = "100%";
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            loader.classList.add("hidden");
+            setTimeout(function () { loader.remove(); }, 300);
+          });
+        });
+      }).catch(function (message) {
+        progressText.textContent = "ERROR: " + message;
+        progressText.style.color = "#ff7b7b";
       });
     </script>
   </body>
