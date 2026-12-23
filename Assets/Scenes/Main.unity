@@ -424,8 +424,16 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3503286599433295229, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
+      propertyPath: minFullSpins
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3503286599433295229, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
       propertyPath: symbolSpacing
       value: 120
+      objectReference: {fileID: 0}
+    - target: {fileID: 3503286599433295229, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
+      propertyPath: spinsPerSecond
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 8865094593875755652, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
       propertyPath: m_Name
@@ -577,8 +585,16 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3503286599433295229, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
+      propertyPath: minFullSpins
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3503286599433295229, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
       propertyPath: symbolSpacing
       value: 120
+      objectReference: {fileID: 0}
+    - target: {fileID: 3503286599433295229, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
+      propertyPath: spinsPerSecond
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 8865094593875755652, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
       propertyPath: m_Name
@@ -817,9 +833,9 @@ MonoBehaviour:
   - {fileID: 822655736}
   - {fileID: 822640789}
   stopDurations:
-  - 1
-  - 1.5
-  - 2
+  - 4
+  - 6
+  - 8
   handleAnimator: {fileID: 1543324213}
   pullStateName: HandlePull
   credits: 1000
@@ -827,7 +843,7 @@ MonoBehaviour:
   minBet: 10
   maxBet: 100
   betStep: 10
-  multipliers: 0200000003000000050000000a000000i
+  multipliers: 0200000004000000060000000a000000i
   creditsText: {fileID: 0}
   betText: {fileID: 0}
   statusText: {fileID: 0}
@@ -1104,8 +1120,16 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3503286599433295229, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
+      propertyPath: minFullSpins
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3503286599433295229, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
       propertyPath: symbolSpacing
       value: 120
+      objectReference: {fileID: 0}
+    - target: {fileID: 3503286599433295229, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
+      propertyPath: spinsPerSecond
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 8865094593875755652, guid: 2613cb2716db3034c958579b0cfe012a, type: 3}
       propertyPath: m_Name
