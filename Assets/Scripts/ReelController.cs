@@ -1,5 +1,7 @@
+using System;
+using System.Collections;
+using System.Security.Cryptography;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class ReelController : MonoBehaviour
 {
@@ -12,65 +14,66 @@ public class ReelController : MonoBehaviour
     [SerializeField] private Sprite[] symbols;
 
     [Header("Spin Settings")]
-    [SerializeField] private float spinInterval = 0.1f;
+    [SerializeField] private float frameDelay = 0.06f;
 
-    private int firstSymbolIndex;
-    private float timer;
-    private bool isSpinning;
+    public int SymbolCount => symbols != null ? symbols.Length : 0;
 
-    private void Start()
+    private int currentMiddleIndex;
+
+    private void Awake()
     {
         if (symbols == null || symbols.Length < 3)
         {
-            Debug.LogError("Reel needs at least 3 symbols.");
+            Debug.LogError($"{name}: Reel needs at least 3 symbols.", this);
             enabled = false;
             return;
         }
 
-        SetSymbols();
+        ApplyAroundMiddle(0);
     }
 
-    private void Update()
+    public void Spin(int targetIndex, float duration, Action onDone)
     {
-        // Check input before returning so Space can toggle both ways
-        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+        if (!enabled || symbols == null || symbols.Length < 3)
         {
-            if (isSpinning)
-                StopSpin();
-            else
-                StartSpin();
+            onDone?.Invoke();
+            return;
         }
 
-        if (!isSpinning)
+        StopAllCoroutines();
+        StartCoroutine(SpinRoutine(targetIndex, duration, onDone));
+    }
+
+    private IEnumerator SpinRoutine(int targetIndex, float duration, Action onDone)
+    {
+        float elapsed = 0f;
+        int len = symbols.Length;
+
+        while (elapsed < duration)
+        {
+            int randomIndex = RandomNumberGenerator.GetInt32(len);
+            ApplyAroundMiddle(randomIndex);
+
+            elapsed += frameDelay;
+            yield return new WaitForSeconds(frameDelay);
+        }
+
+        int wrappedTarget = ((targetIndex % len) + len) % len;
+        ApplyAroundMiddle(wrappedTarget);
+
+        onDone?.Invoke();
+    }
+
+    private void ApplyAroundMiddle(int midIndex)
+    {
+        if (top == null || middle == null || bottom == null)
             return;
 
-        timer += Time.deltaTime;
+        int len = symbols.Length;
+        currentMiddleIndex = ((midIndex % len) + len) % len;
 
-        if (timer >= spinInterval)
-        {
-            timer = 0f;
-            firstSymbolIndex = (firstSymbolIndex + 1) % symbols.Length;
-            SetSymbols();
-        }
-    }
-
-    private void SetSymbols()
-    {
-        top.sprite = symbols[(firstSymbolIndex + 2) % symbols.Length];
-        middle.sprite = symbols[(firstSymbolIndex + 1) % symbols.Length];
-        bottom.sprite = symbols[firstSymbolIndex];
-    }
-
-    public void StartSpin()
-    {
-        Debug.Log("Started");
-        isSpinning = true;
-        timer = 0f;
-    }
-
-    public void StopSpin()
-    {
-        Debug.Log("Stopped");
-        isSpinning = false;
+        top.sprite = symbols[(currentMiddleIndex + 1) % len];
+        middle.sprite = symbols[currentMiddleIndex];
+        bottom.sprite = symbols[(currentMiddleIndex - 1 + len) % len];
     }
 }
