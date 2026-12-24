@@ -10,12 +10,12 @@ A 3-reel slot machine built in Unity.
 - **<** / **>** adjust the bet between spins.
 - Running below the minimum bet triggers **GAME OVER** — press **R** to restart.
 
-| Symbol | Payout |
-| :--- | :--- |
-| 7 | x2 |
-| Cherry | x4 |
-| Bell | x6 |
-| BAR | x10 |
+| Symbol | Payout | Chance |
+| :--- | :--- | :--- |
+| 7 | x2 | 22% |
+| Cherry | x4 | 6% |
+| Bell | x6 | 2% |
+| BAR | x10 | 1% |
 
 ## Run the WebGL Build
 
@@ -53,6 +53,15 @@ The first version swapped random sprites on a `WaitForSeconds(0.06f)` timer and 
 - **No gaps or flicker:** Buffers keep symbols entering/exiting off-screen, even during the stop overshoot.
 - **Deterministic stop & speed:** Forward steps to the RNG target plus duration-scaled full loops keep staggered reels (`1.0s`, `1.5s`, `2.0s`) spinning at the same visual speed.
 - **Two-phase settle:** `EaseOutCubic` decelerates to `0.18` symbols past the payline, then `EaseOutQuad` settles back over `0.12s`. The index wraps after each stop so float precision never drifts.
+
+### Weighted RNG Odds
+
+Uniform random rolls across 4 symbols only hit a 3-of-a-kind `6.25%` of the time (`34.4%` RTP), which drains credits quickly. `SlotMachine.GenerateOutcome()` uses a weighted outcome table driven by `SlotRng`:
+
+- **Outcome weights:** `winWeights = { 22, 6, 2, 1 }` and `loseWeight = 69` (`31%` win rate, `90%` RTP).
+- **Frequent small wins, rare big wins:** Low multipliers (`x2`/`x4`) hit often enough to keep sessions engaging, while `x6`/`x10` stay rare.
+- **No accidental extra wins:** Losing rolls pick random symbols and shift the last reel by a random non-zero offset only if all 3 happen to match.
+- **Inspector-tunable:** Adjust `winWeights` and `loseWeight` directly on `SlotMachine` without changing code.
 
 ## Project Structure
 

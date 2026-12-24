@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Handles the slot machine spin cycle, RNG target selection, economy, payouts, and HUD updates.
+/// Handles the slot machine spin cycle, weighted RNG outcomes, economy, payouts, and HUD updates.
 /// </summary>
 public class SlotMachine : MonoBehaviour
 {
@@ -28,6 +28,11 @@ public class SlotMachine : MonoBehaviour
 
     [Tooltip("Payout multiplier matching the exact index order of each reel's symbols array.")]
     [SerializeField] private int[] multipliers = { 2, 4, 6, 10 };
+
+    [Header("Odds (Weighted Outcome Table)")]
+    [Tooltip("Win weight for each symbol index (matches multipliers order). Default gives 31% hit rate, 90% RTP.")]
+    [SerializeField] private int[] winWeights = { 22, 6, 2, 1 };
+    [SerializeField] private int loseWeight = 69;
 
     [Header("HUD")]
     [SerializeField] private TMP_Text creditsText;
@@ -106,14 +111,14 @@ public class SlotMachine : MonoBehaviour
 
         if (credits < bet)
         {
-            RefreshUI("INSUFFICIENT CREDITS");
+            RefreshUI("INSUFFICIENT CREDITS - LOWER BET");
             Debug.LogWarning($"Insufficient credits ({credits}) for bet ({bet}).");
             return;
         }
 
         credits -= bet;
         remainingReels = reels.Length;
-        results = new int[reels.Length];
+        results = GenerateOutcome();
 
         if (handleAnimator != null && !string.IsNullOrEmpty(pullStateName))
             handleAnimator.Play(pullStateName, 0, 0f);
@@ -122,13 +127,11 @@ public class SlotMachine : MonoBehaviour
 
         for (int i = 0; i < reels.Length; i++)
         {
-            int index = i;
-            results[index] = SlotRng.NextInt(reels[index].SymbolCount);
-            float duration = index < stopDurations.Length
-                ? stopDurations[index]
-                : 1.0f + index * 0.5f;
+            float duration = i < stopDurations.Length
+                ? stopDurations[i]
+                : 1.0f + i * 0.5f;
 
-            reels[index].Spin(results[index], duration, OnReelStopped);
+            reels[i].Spin(results[i], duration, OnReelStopped);
         }
     }
 
@@ -159,6 +162,78 @@ public class SlotMachine : MonoBehaviour
         credits = startingCredits;
         bet = Mathf.Clamp(minBet, minBet, maxBet);
         RefreshUI("PRESS SPIN OR SPACE");
+    }
+
+    /// <summary>
+    /// Rolls a weighted cryptographic outcome: either a 3-of-a-kind win bucket
+    /// or a random non-matching losing combination.
+    /// </summary>
+    private int[] GenerateOutcome()
+    {
+        int[] outcome = new int[reels.Length];
+
+        int minSymbols = reels[0].SymbolCount;
+        for (int i = 1; i < reels.Length; i++)
+            minSymbols = Mathf.Min(minSymbols, reels[i].SymbolCount);
+
+        int totalWinWeight = 0;
+        for (int i = 0; i < minSymbols; i++)
+            totalWinWeight += GetWinWeight(i);
+
+        int totalWeight = Mathf.Max(0, loseWeight) + totalWinWeight;
+
+        // Fallback to uniform random if all weights are zero.
+        if (totalWeight <= 0)
+        {
+            for (int i = 0; i < outcome.Length; i++)
+                outcome[i] = SlotRng.NextInt(reels[i].SymbolCount);
+            return outcome;
+        }
+
+        int roll = SlotRng.NextInt(totalWeight);
+        int cumulative = 0;
+
+        for (int i = 0; i < minSymbols; i++)
+        {
+            cumulative += GetWinWeight(i);
+            if (roll < cumulative)
+            {
+                for (int r = 0; r < outcome.Length; r++)
+                    outcome[r] = i;
+                return outcome;
+            }
+        }
+
+        // Losing spin: roll randomly, shifting the last reel only if all accidentally match.
+        for (int i = 0; i < outcome.Length; i++)
+            outcome[i] = SlotRng.NextInt(reels[i].SymbolCount);
+
+        bool allMatch = true;
+        for (int i = 1; i < outcome.Length; i++)
+        {
+            if (outcome[i] != outcome[0])
+            {
+                allMatch = false;
+                break;
+            }
+        }
+
+        if (allMatch)
+        {
+            int last = outcome.Length - 1;
+            int count = reels[last].SymbolCount;
+            int offset = 1 + SlotRng.NextInt(count - 1);
+            outcome[last] = (outcome[0] + offset) % count;
+        }
+
+        return outcome;
+    }
+
+    private int GetWinWeight(int symbolIndex)
+    {
+        return winWeights != null && symbolIndex < winWeights.Length
+            ? Mathf.Max(0, winWeights[symbolIndex])
+            : 0;
     }
 
     private void OnReelStopped()
